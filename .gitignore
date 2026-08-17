@@ -1,0 +1,23 @@
+# Environment / secrets
+.env
+*.env
+!.env.example
+
+# Airflow / MLflow runtime output
+src/logs/
+src/plugins/__pycache__/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Model artifacts
+src/models/*
+!src/models/.gitkeep
+
+# OS/editor
+.DS_Store
+.vscode/

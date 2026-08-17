@@ -1,4 +1,4 @@
-FROM apache/airflow:2.10.5
+FROM apache/airflow:3.3.1
 #createmodel directory and take ownership of it
 USER root
 RUN mkdir -p /app/models

@@ -59,7 +59,7 @@ services:
       POSTGRES_DB: airflow
     volumes:
       - postgres-db-volume:/var/lib/postgresql/data
-      - ./postgres-init:/docker-entrypoint-initdb.d
+      - ./init-multiple-dbs.sh:/docker-entrypoint-initdb.d/init-multiple-dbs.sh
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "airflow"]
       interval: 10s
@@ -160,9 +160,9 @@ services:
         condition: service_healthy
       airflow-init:
         condition: service_completed_successfully
-    deploy:    
-      node: replicated
-      replicas: 2
+    deploy:
+      mode: replicated
+      replicas: 1
     networks:
       - fraud-detection    
 
@@ -275,7 +275,7 @@ services:
       _PIP_ADDITIONAL_REQUIREMENTS: ''
     user: "0:0"
     volumes:
-      - ${AIRFLOW_PROJ-DIR:-.}:/sources
+      - ${AIRFLOW_PROJ_DIR:-.}:/sources
     networks:
       - fraud-detection
 
@@ -341,7 +341,7 @@ services:
   minio:
     restart: always
     image: minio/minio
-    platforms: linux/amd64
+    platform: linux/amd64
     container_name: minio_s3
     ports:
       - "9000:9000"
@@ -352,8 +352,14 @@ services:
       - MINIO_ROOT_PASSWORD=${MINIO_PASSWORD}
     volumes:
       - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     networks:
-      - fraud-detection  
+      - fraud-detection
 
 
 # Initializing MLFLOW server
@@ -377,14 +383,14 @@ services:
       mlflow server
       --port 5500
       --host 0.0.0.0
-      --backend-store-uri postgresql+psycopg2://mlflow:mlflow@postgres:5432/mlflow
+      --backend-store-uri postgresql+psycopg2://mlflow:mlflow@postgres:5432/mlflow --default-artifact-root s3://mlflow/
       --artifacts-destination s3://mlflow/
     networks:
       - fraud-detection
 
 volumes:
   postgres-db-volume:
-  minio-data:
+  minio_data:
 
 networks:
   fraud-detection:
